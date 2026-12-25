@@ -1,0 +1,14 @@
+/target/
+/dist/
+/archive/
+/.build-tools/
+/deployment/
+/video-engine/node_modules/
+*.exe
+*.pdb
+*.lnk
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
