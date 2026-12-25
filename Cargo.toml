@@ -2,7 +2,7 @@
 name = "gate"
 version = "1.0.0"
 edition = "2024"
-description = "Ultra-lightweight native Windows MCP server and desktop control panel in pure Rust"
+description = "Gate MCP — Ultra-lightweight native Windows MCP server and desktop control panel in pure Rust"
 license = "MIT"
 repository = "https://github.com/chxnate/gate"
 publish = false

@@ -74,17 +74,17 @@ fn badge(snapshot: &Snapshot, busy: bool, failed: bool) -> Badge {
 
 fn status(snapshot: &Snapshot, busy: bool, failed: bool) -> &'static str {
     if busy {
-        "Gate: working..."
+        "Gate MCP: working..."
     } else if failed {
-        "Gate: last action failed"
+        "Gate MCP: last action failed"
     } else if !snapshot.running {
-        "Gate: stopped"
+        "Gate MCP: stopped"
     } else if snapshot.paused {
-        "Gate: paused"
+        "Gate MCP: paused"
     } else if snapshot.readonly {
-        "Gate: running (read only)"
+        "Gate MCP: running (read only)"
     } else {
-        "Gate: running"
+        "Gate MCP: running"
     }
 }
 
@@ -403,7 +403,7 @@ impl Tray {
         };
         entry(menu, 0u32, &activity, disabled);
         sep();
-        entry(menu, OPEN, "Open Gate", MF_ENABLED);
+        entry(menu, OPEN, "Open Gate MCP", MF_ENABLED);
         SetMenuDefaultItem(menu, OPEN, 0);
         entry(menu, LOG, "Console: bridge activity", MF_ENABLED);
         entry(

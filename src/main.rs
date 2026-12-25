@@ -37,13 +37,13 @@ impl SingleInstance {
     fn acquire() -> Result<Option<Self>, String> {
         use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
         use windows_sys::Win32::System::Threading::CreateMutexW;
-        let name: Vec<u16> = r"Local\PCBridge4-Windows-Instance"
+        let name: Vec<u16> = r"Local\GateMCP-Windows-Instance"
             .encode_utf16()
             .chain(Some(0))
             .collect();
         let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
         if handle.is_null() {
-            return Err("Could not obtain the PC Bridge 4 instance lock.".into());
+            return Err("Could not obtain the Gate MCP instance lock.".into());
         }
         let exists = unsafe { GetLastError() } == ERROR_ALREADY_EXISTS;
         let guard = Self(handle);
@@ -51,7 +51,7 @@ impl SingleInstance {
             use windows_sys::Win32::UI::WindowsAndMessaging::{
                 FindWindowW, PostMessageW, SW_RESTORE, SetForegroundWindow, ShowWindow,
             };
-            let cls: Vec<u16> = "PCBridge4.NativeDashboard"
+            let cls: Vec<u16> = "GateMCP.NativeDashboard"
                 .encode_utf16()
                 .chain(Some(0))
                 .collect();
@@ -64,7 +64,7 @@ impl SingleInstance {
                 }
                 return Ok(None);
             }
-            return Err("PC Bridge 4 is already open in this Windows session.".into());
+            return Err("Gate MCP is already open in this Windows session.".into());
         }
         Ok(Some(guard))
     }
@@ -90,7 +90,7 @@ fn ensure_real_dir(path: &std::path::Path) -> Result<(), String> {
         .map_err(|e| format!("Could not check application folder: {e}"))?;
     if !info.is_dir() || info.file_attributes() & REPARSE_POINT != 0 {
         return Err(
-            "PC Bridge 4 application folders must be ordinary directories, not links.".into(),
+            "Gate MCP application folders must be ordinary directories, not links.".into(),
         );
     }
     Ok(())
@@ -221,7 +221,7 @@ fn launch() -> Result<(), String> {
         .as_ref()
         .is_some_and(|arg| arg != "--self-test" && arg != "--benchmark")
     {
-        return Err("Unrecognized PC Bridge 4 launch option.".into());
+        return Err("Unrecognized Gate MCP launch option.".into());
     }
     let Some(_instance) = SingleInstance::acquire()? else {
         return Ok(());
@@ -273,12 +273,12 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(problem) => {
             if env::args_os().nth(1).is_some() {
-                eprintln!("PC Bridge 4 local check failed: {problem}");
+                eprintln!("Gate MCP local check failed: {problem}");
                 return ExitCode::FAILURE;
             }
             use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
             let message: Vec<u16> = problem.encode_utf16().chain(Some(0)).collect();
-            let title: Vec<u16> = "PC Bridge 4".encode_utf16().chain(Some(0)).collect();
+            let title: Vec<u16> = "Gate MCP".encode_utf16().chain(Some(0)).collect();
             unsafe {
                 MessageBoxW(
                     std::ptr::null_mut(),

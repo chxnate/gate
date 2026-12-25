@@ -1,4 +1,4 @@
-//! Modern native Win32 + GDI+ dashboard for PC Bridge 4.
+//! Modern native Win32 + GDI+ dashboard for Gate MCP.
 //! Zero Electron/WebView overhead, anti-aliased cards & toggles, live RAM telemetry,
 //! tray memory hibernation, and local-only security profiles.
 #![allow(unsafe_op_in_unsafe_fn)]
@@ -784,7 +784,7 @@ unsafe fn paint(w: HWND, dc: HDC, u: &Ui) {
         scale,
         TEXT,
     );
-    g.text(rect(d(68), d(21), d(134), d(22)), "Gate", f.heading, TEXT, BASE);
+    g.text(rect(d(68), d(21), d(134), d(22)), "Gate MCP", f.heading, TEXT, BASE);
     g.text(rect(d(68), d(43), d(134), d(18)), "NATIVE MCP", f.micro, MINT, BASE);
 
     // Navigation items (4 clean tabs)
@@ -1467,7 +1467,7 @@ unsafe fn paint_settings(
     g.text(
         rect(x + d(20), y3 + d(44), wid - d(40), d(58)),
         &format!(
-            "Current UI working set: {:.1} MB. Minimizing or closing sends PC Bridge 4 to the system tray, drops cached UI views, slows polling, and trims working-set memory automatically.\nOpen-source MIT License · Windows Credential Manager vault · Per-Monitor DPI crisp rendering.",
+            "Current UI working set: {:.1} MB. Minimizing or closing sends Gate MCP to the system tray, drops cached UI views, slows polling, and trims working-set memory automatically.\nOpen-source MIT License · Windows Credential Manager vault · Per-Monitor DPI crisp rendering.",
             u.ram_mb.get()
         ),
         f.normal,
@@ -1533,7 +1533,7 @@ unsafe fn apply_security_profile(w: HWND, u: &Ui, profile: AccessProfile) {
         let prompt = wide(
             "Enable Full Access?\n\nThis turns on ALL optional tool groups including PowerShell commands, project .env file reads/edits, desktop control, and connected accounts.\n\nOnly enable this for trusted AI clients. You can click Safe (Lockdown) to lock down immediately.",
         );
-        let title = wide("Gate - Confirm Full Access");
+        let title = wide("Gate MCP - Confirm Full Access");
         let answer = MessageBoxW(
             w,
             prompt.as_ptr(),
@@ -2282,7 +2282,7 @@ pub fn run(controller: Controller) -> Result<(), String> {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let gdiplus = GdiPlusGuard::start();
         let inst = GetModuleHandleW(null());
-        let cls = wide("PCBridge4.NativeDashboard");
+        let cls = wide("GateMCP.NativeDashboard");
         let custom_icon = tray::app_icon();
         let icon = if custom_icon.is_null() {
             LoadIconW(null_mut(), IDI_APPLICATION)
@@ -2367,7 +2367,7 @@ pub fn run(controller: Controller) -> Result<(), String> {
         let w = CreateWindowExW(
             0,
             cls.as_ptr(),
-            wide("Gate").as_ptr(),
+            wide("Gate MCP").as_ptr(),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

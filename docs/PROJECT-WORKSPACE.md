@@ -1,31 +1,32 @@
-# Bridge 4 project workspace
+# Gate MCP Project Workspace
 
-This describes the candidate build. It does not mean the build has been deployed.
+Use **Open Workspace** (on **Home** or **Settings**) to open your local Projects folder in Windows Explorer. No MCP client can switch workspace roots remotely.
 
-Open the same launcher: dist/PC Bridge 4/PC Bridge 4.exe. Use **Open project workspace** (Overview or Modules) to open `%LOCALAPPDATA%\PCBridge4\workspace\Projects` in Explorer. There is no folder picker in the window and no setting that lets a client switch to another directory.
+## Exposure by Server Mode
 
-## What is exposed, by mode
+- **Local mode (`gate.exe`, port `47844`):** `bridge_status` and `workspace_list` only. Directory names only—no file contents.
+- **Read-only project mode (`--token-stage-projects`, port `47846`, `/project-mcp`):** bounded listing and read-only text inspection of approved source files.
+- **Proposal mode (`--token-stage-unified`, port `47847`, `/mcp`):** read-only project inspection plus reviewable edit proposals.
+- **Scoped edit mode (`--token-stage-edit`, port `47853`, `/mcp`):** scoped project edits, undo-tracked file operations, notes, and task tracking, plus optional tool groups gated by your local **Security Profile** (`Safe`, `Developer`, `Power User`, `Full Access`). All 23 optional groups start **OFF** by default.
 
-- **Local mode** (127.0.0.1:47844): `bridge_status` and `workspace_list` only. Names, no file contents.
-- **Staging, read-only project profile** (`/project-mcp`): bounded listing and read-only text inspection of approved source files. Status URL (`/mcp`) and its token handle status only.
-- **Staging, edit profile** (`--token-stage-edit`): the above plus scoped project edits and compatibility tools that operate within locally configured roots, plus a separate app-owned text library and shared plan (edits made by the compatibility file tools are recorded for undo). Tools in a permission group refuse calls until the owner turns that group on in Modules > Tool permissions (this PC only, all off by default). Editing clients can overwrite project files without a local prompt. Review access before pairing. Permanent file deletion and library deletion require local approval.
+## Filesystem Hardening
 
-Files are rejected if they are unapproved or linked. Put only approved project copies or source files in Projects, and no secrets or private data: the server cannot guarantee that arbitrary source contains no secrets. Bridge 4 app files, settings and credentials stay protected.
+- Symlinks, junctions, reparse points, alternate data streams, and reserved Windows device names are rejected on workspace boundaries.
+- Sensitive credential files (`.env`, `.ssh`, private keys, tokens) are blocked unless you explicitly enable the **Project Secrets (.env)** group locally.
+- Gate MCP's own settings, policy files, and credentials are always off-limits to MCP clients.
 
-## Optional approved external folder
+## Optional Approved External Folder
 
-One folder can be approved locally with `--approve-project-root <folder>` and cleared with `--clear-approved-project-root`. The edit profile then shows it as `ApprovedProject`. It is read-only, limited to source/doc folders and standard root docs, and cannot be edited through the bridge.
+You can approve one read-only external folder locally via CLI:
 
-## Modules page
+```powershell
+gate.exe --approve-project-root "C:\Path\To\Repo"
+gate.exe --clear-approved-project-root
+```
 
-- **Tool permissions** (a menu of checkboxes; the panel header shows "App and account tools: all off" or the groups that are on).
-- **workspace_list**: local name listing only.
-- **Project access / workspace only**: pairing does not authorize changes to arbitrary files on this PC.
+## Dashboard Tabs
 
-## Changes page
-
-Recent file changes recorded for undo, newest 50, refreshed automatically every few seconds while the page is open. View only: file contents are never shown and paths are shown workspace-relative. Click a row to pin it by ID, then **Copy change ID**. **Refresh list** rereads it. The window does not undo: ask the connected client to run `undo_change` with that exact ID. Changes made by `run_command` are not tracked.
-
-## Log page
-
-A live page (UTC, auto-refresh) of local dashboard actions and recent project staging outcomes. It does not display credentials, filenames or file contents. The application needs no CMD window or other runtime dependency.
+- **Home:** Live connection status, **Copy MCP JSON** / **Copy URL** / **Copy Token**, clickable **Security Profiles**, and persistent local owner switches (**Trust Updated Studio & Local Builds**, **Auto-Approve Actions**).
+- **Permissions:** Category-filtered cards with toggle switches for all 23 optional permission groups.
+- **Activity:** Recent undo-tracked file changes (workspace-relative paths, no file contents, 1-click Copy Change ID for `undo_change`) and a live UTC event log.
+- **Settings:** Local server controls, workspace shortcut, and real-time RAM / tray hibernation status.

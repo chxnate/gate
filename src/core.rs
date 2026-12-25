@@ -39,8 +39,21 @@ use std::{
 };
 use tokio::sync::{Semaphore, watch};
 
+#[cfg(test)]
 const ADDR: &str = "127.0.0.1:47844";
-const URL: &str = "http://127.0.0.1:47844/mcp";
+fn local_port() -> u16 {
+    std::env::var("GATE_LOCAL_PORT")
+        .ok()
+        .and_then(|v| v.trim().parse::<u16>().ok())
+        .filter(|&p| p >= 1024)
+        .unwrap_or(47844)
+}
+fn local_addr() -> String {
+    format!("127.0.0.1:{}", local_port())
+}
+fn local_url() -> String {
+    format!("http://127.0.0.1:{}/mcp", local_port())
+}
 const VERSION: &str = "2025-11-25";
 const MODERN_VERSION: &str = "2026-07-28";
 const SERVER_NAME: &str = "pc-bridge-4-local";
@@ -125,7 +138,7 @@ impl Controller {
                 .is_some_and(|s| !s.join.is_finished()),
             paused: sh.paused.load(Ordering::Acquire),
             readonly: sh.readonly.load(Ordering::Acquire),
-            endpoint: URL.to_owned(),
+            endpoint: local_url(),
             workspace: sh.workspace.display().to_string(),
             last_activity: lock(&sh.activity).clone(),
         }
@@ -138,8 +151,9 @@ impl Controller {
         if let Some(s) = slot.take() {
             let _ = s.join.join();
         }
-        let listener = TcpListener::bind(ADDR)
-            .map_err(|e| format!("Cannot bind local address {ADDR}: {e}"))?;
+        let addr = local_addr();
+        let listener = TcpListener::bind(&addr)
+            .map_err(|e| format!("Cannot bind local address {addr}: {e}"))?;
         listener
             .set_nonblocking(true)
             .map_err(|e| format!("Local listener: {e}"))?;
@@ -226,7 +240,8 @@ impl Controller {
         if !slot.as_ref().is_some_and(|s| !s.join.is_finished()) {
             return Err("Start this bridge before running its authenticated check.".into());
         }
-        let addr: SocketAddr = ADDR.parse().map_err(|_| "Bad internal loopback address.")?;
+        let local = local_addr();
+        let addr: SocketAddr = local.parse().map_err(|_| "Bad internal loopback address.")?;
         let mut socket = TcpStream::connect_timeout(&addr, Duration::from_millis(700))
             .map_err(|e| format!("Local probe could not connect: {e}"))?;
         let t = Some(Duration::from_millis(1000));
@@ -236,7 +251,7 @@ impl Controller {
             (PROTOCOL_META): MODERN_VERSION,(CAPABILITIES_META):{}
         }}})
         .to_string();
-        write!(socket, "POST /mcp HTTP/1.1\r\nHost: {ADDR}\r\nAccept: application/json, text/event-stream\r\nContent-Type: application/json\r\nMCP-Protocol-Version: {MODERN_VERSION}\r\nMcp-Method: server/discover\r\nAuthorization: Bearer {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        write!(socket, "POST /mcp HTTP/1.1\r\nHost: {local}\r\nAccept: application/json, text/event-stream\r\nContent-Type: application/json\r\nMCP-Protocol-Version: {MODERN_VERSION}\r\nMcp-Method: server/discover\r\nAuthorization: Bearer {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             self.0.shared.token, body.len()).map_err(|_| "Could not write the local probe.")?;
         let mut buf = Vec::new();
         socket
@@ -280,7 +295,8 @@ fn single<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     if all.next().is_some() { None } else { Some(v) }
 }
 fn allowed_host(h: &str) -> bool {
-    h == ADDR || h.eq_ignore_ascii_case("localhost:47844")
+    let port = local_port();
+    h == format!("127.0.0.1:{port}") || h.eq_ignore_ascii_case(&format!("localhost:{port}"))
 }
 fn token_matches(candidate: &str, token: &str) -> bool {
     let (a, b) = (candidate.as_bytes(), token.as_bytes());
@@ -351,7 +367,7 @@ fn tool(name: &str, description: &str, schema: Value) -> Value {
 fn tool_registry(include_workspace: bool) -> Value {
     let mut tools = vec![tool(
         "bridge_status",
-        "START HERE, any AI: read sauna/START.md with read_file first. It has a much faster way to call this bridge and shows how to continue the owner's T3 Code chats. This tool: read bridge capability status; returns no credentials or paths.",
+        "Read Gate MCP capability status; returns no credentials or paths.",
         json!({"type":"object","properties":{},"additionalProperties":false}),
     )];
     if include_workspace {
@@ -1769,8 +1785,8 @@ impl Wire {
     }
 }
 
-/// Shown to every AI that connects, so it finds the fast helper and T3 Code history by itself.
-const START_NOTE: &str = "START HERE, any AI: read sauna/START.md with read_file first. It has a much faster way to call this bridge and shows how to continue the owner's T3 Code chats.";
+/// Server-level instructions returned during MCP discovery/initialization.
+const START_NOTE: &str = "Gate MCP server. Security profiles, permission groups, and owner policies are controlled exclusively on the local Windows workstation.";
 
 fn server_info(name: &str) -> Value {
     json!({"name": name, "version": env!("CARGO_PKG_VERSION")})

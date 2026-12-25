@@ -1,27 +1,26 @@
-# Bridge 4 pairing and tray
+# Gate MCP Pairing & Tray Guide
 
-This describes the candidate build. It does not mean the build has been deployed. The old production bridge is unaffected: keep it running until your own client and workflows pass on Bridge 4.
+## Local vs. Scoped Edit Listener
 
-## Local and staging are separate
+- **Local listener** (`127.0.0.1:47844`, configurable via `GATE_LOCAL_PORT`): started/stopped from the **Home** tab or system tray. Exposes only `bridge_status` and `workspace_list` (directory names, never file contents).
+- **Scoped Edit listener** (`--token-stage-edit`, default `127.0.0.1:47853/mcp`): opt-in background server process for full MCP tool catalogs gated by your local **Security Profile** and **Permissions** toggles.
 
-- **Local** is this PC's listener (127.0.0.1:47844). Start, stop, Pause and Read-only on Control apply only to it. **Check local listener** (Connections) tests only that listener. **Copy local address** copies its address.
-- **Staging** is a separate, opt-in process that must be launched on its own. Pairing uses it. Pause and Read-only do not apply to it, and the window cannot start or stop it.
+## Pair an MCP Client (Home Tab)
 
-## Pair a client (Overview, "Pairing / staging origin")
+1. Launch the scoped edit server (`gate.exe --token-stage-edit`) and open the **Gate MCP** desktop window (`gate.exe`).
+2. Click **Copy MCP JSON** on **Home** to copy a ready-to-paste client configuration snippet (without exposing your secret token).
+3. Click **Copy Token** to copy your dedicated bearer token from **Windows Credential Manager** (raw token, no `Bearer ` prefix). Gate MCP marks the clipboard payload to exclude it from Windows Clipboard History and cloud sync.
+4. Paste the token only into a trusted MCP client's private header or token field, then copy harmless text to clear the clipboard.
+5. Click **Verify Connection** to confirm the endpoint responds with a valid authenticated MCP handshake.
 
-1. Close any earlier Bridge 4 test window before launching this build.
-2. Launch the staging edit profile (`--token-stage-edit`), then open Overview.
-3. **Check staging** tests the staging origin with the project edit token. Results: "Passed", "Failed" (check the running version, tools, reachability and token), or "Cannot check" (no edit token stored on this PC).
-4. **Copy URL** copies your configured endpoint (set via `PCBRIDGE_PUBLIC_URL` or `PCBRIDGE_STAGE_HOST`, defaulting to `http://127.0.0.1:47853/mcp`).
-5. **Copy MCP JSON** copies a ready-to-paste MCP client configuration snippet without exposing your token.
-6. **Copy token** copies only the dedicated project edit token from Windows Credential Manager, as the raw token without a Bearer prefix. Paste it only into a trusted client's private Token field, never into chat. The app asks Windows to exclude it from Clipboard History and cloud sync, but other local clipboard readers are not isolated. Copy harmless text afterward to replace it.
+### Optional Custom Public Endpoint
 
-If a client has no secure Token field, leave it unpaired rather than pasting the token elsewhere.
+If you front Gate MCP behind your own reverse proxy or Cloudflare Tunnel, set:
 
-The edit profile includes file operations within configured roots, a shared plan, and a text library; see [project workspace](PROJECT-WORKSPACE.md). Pairing does not grant access to arbitrary files on this PC. Do not shut off the old production bridge until your required workflows pass.
+- `PCBRIDGE_STAGE_HOST` — allowed `Host` header (e.g. `gate.yourdomain.com`)
+- `PCBRIDGE_PUBLIC_URL` — full MCP URL displayed in **Home** and copied by **Copy URL** / **Copy MCP JSON**
 
-## Window and tray
+## Window & System Tray
 
-- **X** and **Minimize** hide the window in the tray when the tray icon is available. If it is not, X closes the window.
-- Click the tray icon to restore. Right-click for: PC Bridge app, Console: bridge activity, Check local connection, MCP connection > Copy local address ("Public pairing: see Overview" is a disabled note), Pause, Read only, Settings > Bridge controls / Modules, Start bridge, Stop listener, Restart bridge, **Stop all and exit**.
-- **Stop all and exit** quits the dashboard and its local listener. A staging process and the old bridge are separate and are not stopped by it.
+- Closing (`X`) or minimizing hides **Gate MCP** to the Windows system tray and triggers automatic **Tray RAM Hibernation** (releases cached UI views, slows polling to 3s, and trims process working-set memory).
+- Click the indigo **Gate MCP** tray icon to restore the window. Right-click for quick actions: **Open Gate MCP**, **Check local connection**, **Copy local address**, **Pause**, **Read only**, **Security Profile switching**, **Restart**, and **Stop all and exit**.
