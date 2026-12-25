@@ -9,10 +9,6 @@ on:
 jobs:
   windows-build-test:
     runs-on: windows-latest
-    env:
-      # Use the canonical runner temp directory instead of Windows 8.3 short-name RUNNER~1 paths
-      TEMP: ${{ runner.temp }}
-      TMP: ${{ runner.temp }}
     steps:
       - uses: actions/checkout@v4
       - name: Install Rust stable
@@ -22,6 +18,10 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Unit tests
+        env:
+          # Use canonical runner.temp instead of Windows 8.3 short-name RUNNER~1 paths
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: cargo test --locked -- --test-threads=1
       - name: Release build & catalog verification
         run: |
